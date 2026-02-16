@@ -1,0 +1,52 @@
+name: Daily Market Radar Update
+
+on:
+  schedule:
+    # Runs at 9:00 AM EST (14:00 UTC) every weekday (Mon-Fri)
+    - cron: '0 14 * * 1-5'
+  workflow_dispatch:  # Allow manual trigger from GitHub UI
+
+jobs:
+  update-radar:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pages: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: |
+          pip install --upgrade pip
+          pip install crewai crewai-tools
+          pip install -e .
+
+      - name: Run Market Radar Crew
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          OPENAI_MODEL_NAME: gpt-4o
+          SERPER_API_KEY: ${{ secrets.SERPER_API_KEY }}
+        run: |
+          cd src
+          python -m market_radar.main
+
+      - name: Copy output to docs folder for GitHub Pages
+        run: |
+          mkdir -p docs
+          cp output/market-radar-professional.html docs/index.html
+          cp output/market-radar-professional.html docs/market-radar-professional.html
+
+      - name: Commit and push updated report
+        run: |
+          git config user.name "Market Radar Bot"
+          git config user.email "bot@thefinancelab.ai"
+          git add docs/ output/
+          git diff --cached --quiet || git commit -m "Update market radar - $(date +'%Y-%m-%d %H:%M UTC')"
+          git push

@@ -1,0 +1,89 @@
+research_task:
+  description: >
+    Conduct comprehensive research on the current US equity market as of {date}.
+    You must find and report on ALL of the following:
+    1. Current levels of S&P 500, Nasdaq Composite, and Dow Jones Industrial Average
+    2. Latest Federal Reserve policy stance and interest rate expectations
+    3. Most recent inflation data (CPI, PCE) and trends
+    4. AI and technology sector sentiment (earnings, valuations, news)
+    5. Economic growth indicators (GDP, employment, consumer sentiment)
+    6. Geopolitical risks affecting markets (trade policy, conflicts, sanctions)
+
+    Search for: "US stock market today", "Fed interest rate outlook {date}",
+    "US inflation data latest", "AI tech stocks sentiment", "US economic indicators",
+    "geopolitical risk markets"
+  expected_output: >
+    A detailed research report with specific numbers, dates, and sources for each
+    of the six categories listed above. Include direct quotes from financial sources
+    where possible.
+  agent: market_researcher
+
+scoring_task:
+  description: >
+    Based on the research findings, assign a sentiment score from 0 to 100 for
+    each of the following six market drivers:
+
+    1. AI & Technology Sentiment (0=extreme fear, 100=extreme greed)
+    2. Economic Growth (0=recession, 100=boom)
+    3. Inflation Control (0=runaway inflation, 100=perfectly controlled)
+    4. Monetary Policy (0=extremely hawkish, 100=extremely dovish)
+    5. Valuation Opportunity (0=extremely overvalued, 100=deep value)
+    6. Geopolitical Risk (0=extreme risk/instability, 100=stable/peaceful)
+
+    For each score, provide a 1-2 sentence justification citing specific data.
+
+    IMPORTANT: Output your response as valid JSON in exactly this format:
+    {{
+      "scores": [
+        {{"name": "AI & Technology Sentiment", "score": <number>, "description": "<text>"}},
+        {{"name": "Economic Growth", "score": <number>, "description": "<text>"}},
+        {{"name": "Inflation Control", "score": <number>, "description": "<text>"}},
+        {{"name": "Monetary Policy", "score": <number>, "description": "<text>"}},
+        {{"name": "Valuation Opportunity", "score": <number>, "description": "<text>"}},
+        {{"name": "Geopolitical Risk", "score": <number>, "description": "<text>"}}
+      ],
+      "executive_summary": "<2-3 paragraph market overview>",
+      "key_themes": ["<theme1>", "<theme2>", "<theme3>", "<theme4>", "<theme5>"],
+      "indices": {{
+        "sp500": "<current level>",
+        "sp500_change": "<percentage change>",
+        "nasdaq": "<current level>",
+        "nasdaq_change": "<percentage change>",
+        "dow": "<current level>",
+        "dow_change": "<percentage change>",
+        "fwd_pe": "<forward P/E ratio>",
+        "vix": "<VIX level>"
+      }}
+    }}
+  expected_output: >
+    A valid JSON object with sentiment scores, descriptions, executive summary,
+    key themes, and index levels. Nothing else — just the JSON.
+  agent: sentiment_analyst
+  context:
+    - research_task
+
+html_generation_task:
+  description: >
+    Using the JSON sentiment data provided by the sentiment analyst, generate a
+    complete, self-contained HTML file for the Market Radar Professional report.
+
+    You MUST use the HTML template file located at: templates/radar_template.html
+
+    Read the template and replace ALL placeholder values with the actual data:
+    - Replace {{DATE}} with: {date}
+    - Replace {{EXECUTIVE_SUMMARY}} with the executive summary from the JSON
+    - Replace each {{SCORE_N}} with the corresponding driver score
+    - Replace each {{DESC_N}} with the corresponding driver description
+    - Replace {{SP500}}, {{SP500_CHG}}, {{NASDAQ}}, {{NASDAQ_CHG}}, etc.
+    - Replace {{THEME_1}} through {{THEME_5}} with key themes
+    - Replace the radarData array values with actual scores
+
+    Write the final HTML to: output/market-radar-professional.html
+
+    The output must be a complete, valid HTML file that renders correctly in any browser.
+  expected_output: >
+    A complete, self-contained HTML file written to output/market-radar-professional.html
+  agent: report_writer
+  context:
+    - scoring_task
+  output_file: output/market-radar-professional.html

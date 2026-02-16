@@ -1,0 +1,18 @@
+[project]
+name = "market_radar"
+version = "1.0.0"
+description = "Market Radar Professional - Daily US Equity Market Analysis powered by CrewAI"
+requires-python = ">=3.10,<3.13"
+dependencies = [
+    "crewai[tools]>=0.100.0",
+]
+
+[project.scripts]
+market_radar = "market_radar.main:run"
+
+[build-system]
+requires = ["setuptools>=73.0.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]

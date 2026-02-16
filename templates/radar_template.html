@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Market Radar Professional</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600;700&family=IBM+Plex+Serif:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'IBM Plex Sans',sans-serif;background:#f8f9fa;color:#1a1a2e;line-height:1.6}
+.header{background:linear-gradient(135deg,#0a1628 0%,#1a2744 100%);color:#fff;padding:20px 40px;display:flex;justify-content:space-between;align-items:center}
+.header h1{font-family:'IBM Plex Serif',serif;font-size:1.5rem;font-weight:600;letter-spacing:-0.02em}
+.header .subtitle{font-size:0.75rem;text-transform:uppercase;letter-spacing:0.15em;color:#8899bb;margin-top:2px}
+.header .date-block{text-align:right;font-size:0.75rem;color:#8899bb}
+.header .date-block .date-value{color:#fff;font-weight:500;font-size:0.85rem}
+.ticker-bar{background:#0d1b30;color:#fff;padding:10px 40px;display:flex;gap:32px;font-size:0.8rem;border-bottom:1px solid #1a2744;overflow-x:auto;white-space:nowrap}
+.ticker-item{display:flex;gap:8px;align-items:center}
+.ticker-label{color:#6b7fa3;font-weight:500;text-transform:uppercase;font-size:0.7rem;letter-spacing:0.05em}
+.ticker-value{font-weight:600;font-variant-numeric:tabular-nums}
+.ticker-change{font-weight:500;font-size:0.75rem}
+.ticker-change.positive{color:#22c55e}
+.ticker-change.negative{color:#ef4444}
+.container{max-width:1200px;margin:0 auto;padding:24px 40px}
+.section-label{font-size:0.65rem;text-transform:uppercase;letter-spacing:0.15em;color:#6b7fa3;font-weight:600;margin-bottom:12px;border-bottom:2px solid #e2e8f0;padding-bottom:6px}
+.summary{font-family:'IBM Plex Serif',serif;font-size:0.95rem;line-height:1.8;color:#2d3748;margin-bottom:32px}
+.content-grid{display:grid;grid-template-columns:1fr 1.4fr;gap:32px;margin-bottom:32px}
+.radar-panel{background:#fff;border:1px solid #e2e8f0;padding:24px}
+.drivers-panel{background:#fff;border:1px solid #e2e8f0;padding:24px}
+.driver-row{display:grid;grid-template-columns:1fr 60px 120px;gap:12px;align-items:center;padding:14px 0;border-bottom:1px solid #f1f5f9}
+.driver-row:last-child{border-bottom:none}
+.driver-name{font-weight:600;font-size:0.85rem;color:#1a1a2e}
+.driver-desc{font-size:0.75rem;color:#64748b;margin-top:3px;line-height:1.4}
+.driver-score{font-weight:700;font-size:1.1rem;text-align:center;font-variant-numeric:tabular-nums}
+.score-high{color:#16a34a}
+.score-mid{color:#d97706}
+.score-low{color:#dc2626}
+.signal-bar{height:6px;border-radius:3px;background:#f1f5f9}
+.signal-fill{height:100%;border-radius:3px;transition:width 0.8s ease}
+.fill-high{background:linear-gradient(90deg,#22c55e,#16a34a)}
+.fill-mid{background:linear-gradient(90deg,#fbbf24,#d97706)}
+.fill-low{background:linear-gradient(90deg,#f87171,#dc2626)}
+.themes{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:32px}
+.theme-tag{background:#f1f5f9;border:1px solid #e2e8f0;padding:6px 14px;font-size:0.75rem;font-weight:500;color:#475569}
+.footer{text-align:center;padding:20px;font-size:0.7rem;color:#94a3b8;border-top:1px solid #e2e8f0;margin-top:20px}
+@media(max-width:768px){
+.content-grid{grid-template-columns:1fr}
+.header{padding:16px 20px}
+.ticker-bar{padding:8px 20px;gap:20px}
+.container{padding:16px 20px}
+}
+</style>
+</head>
+<body>
+<div class="header">
+<div>
+<h1>Market Radar Professional</h1>
+<div class="subtitle">Daily US Equity Market Analysis</div>
+</div>
+<div class="date-block">
+<div>Last Updated</div>
+<div class="date-value">{{DATE}}</div>
+</div>
+</div>
+<div class="ticker-bar">
+<div class="ticker-item"><span class="ticker-label">S&P 500</span><span class="ticker-value">{{SP500}}</span><span class="ticker-change {{SP500_CHG_CLASS}}">{{SP500_CHG}}</span></div>
+<div class="ticker-item"><span class="ticker-label">Nasdaq</span><span class="ticker-value">{{NASDAQ}}</span><span class="ticker-change {{NASDAQ_CHG_CLASS}}">{{NASDAQ_CHG}}</span></div>
+<div class="ticker-item"><span class="ticker-label">Dow Jones</span><span class="ticker-value">{{DOW}}</span><span class="ticker-change {{DOW_CHG_CLASS}}">{{DOW_CHG}}</span></div>
+<div class="ticker-item"><span class="ticker-label">Fwd P/E</span><span class="ticker-value">{{FWD_PE}}</span></div>
+<div class="ticker-item"><span class="ticker-label">VIX</span><span class="ticker-value">{{VIX}}</span></div>
+</div>
+<div class="container">
+<div class="section-label">Executive Summary</div>
+<div class="summary">{{EXECUTIVE_SUMMARY}}</div>
+<div class="content-grid">
+<div class="radar-panel">
+<div class="section-label">Sentiment Radar</div>
+<canvas id="radarChart" width="400" height="400"></canvas>
+</div>
+<div class="drivers-panel">
+<div class="section-label">Market Drivers</div>
+<div class="driver-row">
+<div><div class="driver-name">AI & Technology Sentiment</div><div class="driver-desc">{{DESC_1}}</div></div>
+<div class="driver-score {{SCORE_1_CLASS}}">{{SCORE_1}}</div>
+<div><div class="signal-bar"><div class="signal-fill {{FILL_1_CLASS}}" style="width:{{SCORE_1}}%"></div></div></div>
+</div>
+<div class="driver-row">
+<div><div class="driver-name">Economic Growth</div><div class="driver-desc">{{DESC_2}}</div></div>
+<div class="driver-score {{SCORE_2_CLASS}}">{{SCORE_2}}</div>
+<div><div class="signal-bar"><div class="signal-fill {{FILL_2_CLASS}}" style="width:{{SCORE_2}}%"></div></div></div>
+</div>
+<div class="driver-row">
+<div><div class="driver-name">Inflation Control</div><div class="driver-desc">{{DESC_3}}</div></div>
+<div class="driver-score {{SCORE_3_CLASS}}">{{SCORE_3}}</div>
+<div><div class="signal-bar"><div class="signal-fill {{FILL_3_CLASS}}" style="width:{{SCORE_3}}%"></div></div></div>
+</div>
+<div class="driver-row">
+<div><div class="driver-name">Monetary Policy</div><div class="driver-desc">{{DESC_4}}</div></div>
+<div class="driver-score {{SCORE_4_CLASS}}">{{SCORE_4}}</div>
+<div><div class="signal-bar"><div class="signal-fill {{FILL_4_CLASS}}" style="width:{{SCORE_4}}%"></div></div></div>
+</div>
+<div class="driver-row">
+<div><div class="driver-name">Valuation Opportunity</div><div class="driver-desc">{{DESC_5}}</div></div>
+<div class="driver-score {{SCORE_5_CLASS}}">{{SCORE_5}}</div>
+<div><div class="signal-bar"><div class="signal-fill {{FILL_5_CLASS}}" style="width:{{SCORE_5}}%"></div></div></div>
+</div>
+<div class="driver-row">
+<div><div class="driver-name">Geopolitical Risk</div><div class="driver-desc">{{DESC_6}}</div></div>
+<div class="driver-score {{SCORE_6_CLASS}}">{{SCORE_6}}</div>
+<div><div class="signal-bar"><div class="signal-fill {{FILL_6_CLASS}}" style="width:{{SCORE_6}}%"></div></div></div>
+</div>
+</div>
+</div>
+<div class="section-label">Key Themes</div>
+<div class="themes">
+<div class="theme-tag">{{THEME_1}}</div>
+<div class="theme-tag">{{THEME_2}}</div>
+<div class="theme-tag">{{THEME_3}}</div>
+<div class="theme-tag">{{THEME_4}}</div>
+<div class="theme-tag">{{THEME_5}}</div>
+</div>
+</div>
+<div class="footer">
+Market Radar Professional &mdash; TheFinanceLab.ai<br>
+For informational purposes only. Not investment advice. Data sourced from public financial feeds and may be delayed.
+</div>
+<script>
+const ctx=document.getElementById('radarChart').getContext('2d');
+new Chart(ctx,{
+type:'radar',
+data:{
+labels:['AI & Tech\nSentiment','Economic\nGrowth','Inflation\nControl','Monetary\nPolicy','Valuation\nOpportunity','Geopolitical\nRisk'],
+datasets:[{
+label:'Sentiment Score',
+data:[{{SCORE_1}},{{SCORE_2}},{{SCORE_3}},{{SCORE_4}},{{SCORE_5}},{{SCORE_6}}],
+backgroundColor:'rgba(26,39,68,0.15)',
+borderColor:'#1a2744',
+borderWidth:2,
+pointBackgroundColor:'#1a2744',
+pointBorderColor:'#fff',
+pointBorderWidth:2,
+pointRadius:5
+}]
+},
+options:{
+responsive:true,
+maintainAspectRatio:true,
+scales:{
+r:{
+beginAtZero:true,
+max:100,
+ticks:{stepSize:20,font:{size:10},backdropColor:'transparent'},
+grid:{color:'#e2e8f0'},
+angleLines:{color:'#e2e8f0'},
+pointLabels:{font:{size:11,weight:'500'},color:'#475569'}
+}
+},
+plugins:{
+legend:{display:false},
+tooltip:{
+backgroundColor:'#1a2744',
+titleFont:{size:12},
+bodyFont:{size:11},
+padding:10,
+callbacks:{label:function(c){return 'Score: '+c.raw+'/100'}}
+}
+}
+}
+});
+</script>
+</body>
+</html>
