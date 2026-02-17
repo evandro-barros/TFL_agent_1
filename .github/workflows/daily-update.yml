@@ -34,7 +34,7 @@ jobs:
           OPENAI_MODEL_NAME: gpt-4o
           SERPER_API_KEY: ${{ secrets.SERPER_API_KEY }}
         run: |
-          cd src
+          mkdir -p output
           python -m market_radar.main
 
       - name: Copy output to docs folder for GitHub Pages
